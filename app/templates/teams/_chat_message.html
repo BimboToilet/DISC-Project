@@ -7,10 +7,6 @@
       {% if msg.kind == 'report' %}🤖 Система{% else %}{{ msg.user.display_name if msg.user else 'Система' }}{% endif %}
       · {{ msg.created_at.strftime('%d.%m %H:%M') if msg.created_at else '' }}
     </div>
-    <div class="chat-msg-body">{{ msg.body }}
-      {% if msg.kind == 'report' and msg.meta and msg.meta.team_survey_id %}
-        <br><a class="muted-link" href="{{ url_for('surveys.report_team', ts_id=msg.meta.team_survey_id) }}">Открыть командный отчет →</a>
-      {% endif %}
-    </div>
+    <div class="chat-msg-body">{{ msg.body }}{% if msg.kind == 'report' and msg.meta and msg.meta.team_survey_id %}<br><a class="muted-link" href="{{ url_for('surveys.report_team', ts_id=msg.meta.team_survey_id) }}">Открыть командный отчет →</a>{% endif %}</div>
   {% endif %}
 </div>

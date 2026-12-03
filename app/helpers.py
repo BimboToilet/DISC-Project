@@ -1,4 +1,5 @@
 import datetime as dt
+from .time_utils import now_local
 from functools import wraps
 
 from flask import abort, g, redirect, request, url_for
@@ -101,7 +102,7 @@ def finalize_team_survey(ts: TeamSurvey, reason: str):
         return
     ts.status = "finished"
     ts.finished_reason = reason
-    ts.finished_at = dt.datetime.now()
+    ts.finished_at = now_local()
     ts.results = build_reports(ts)
     db.session.add(ts)
     _announce_results(ts)
@@ -151,7 +152,7 @@ def _announce_results(ts: TeamSurvey):
 
 
 def close_expired_surveys():
-    now = dt.datetime.now()
+    now = now_local()
     expired = TeamSurvey.query.filter(
         TeamSurvey.status == "active",
         TeamSurvey.deadline.isnot(None),

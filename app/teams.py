@@ -1,4 +1,4 @@
-from datetime import datetime
+from .time_utils import now_local
 
 from flask import (
     Blueprint,
@@ -315,7 +315,7 @@ def cancel_apply(team_id):
     ).first()
     if jr:
         jr.status = "declined"
-        jr.handled_at = datetime.now()
+        jr.handled_at = now_local()
         jr.message = jr.message + " (заявка отозвана пользователем)"
         db.session.commit()
         flash("Заявка отменена.", "success")
@@ -416,7 +416,7 @@ def handle_request(team_id, request_id, action, team):
         flash("Заявка отклонена.", "success")
     else:
         abort(404)
-    jr.handled_at = datetime.now()
+    jr.handled_at = now_local()
     db.session.commit()
     return redirect(url_for("teams.team_detail", team_id=team.id))
 

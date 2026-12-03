@@ -10,15 +10,12 @@ from .models import db
 def create_app() -> Flask:
     app = Flask(__name__)
 
-    app.jinja_env.trim_blocks = True
-    app.jinja_env.lstrip_blocks = True
-
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     data_dir = os.environ.get("DATA_DIR", os.path.join(base_dir, "data"))
     os.makedirs(data_dir, exist_ok=True)
 
     app.config["SQLALCHEMY_DATABASE_URI"] = (
-        "sqlite:///" + os.path.join(data_dir, "disc.db").replace("\\", "/")
+        "sqlite:///" + os.path.join(data_dir, "data.db").replace("\\", "/")
     )
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024

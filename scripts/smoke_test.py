@@ -72,7 +72,7 @@ def main():
     for client, (u, _) in [(anna, users[0]), (boris, users[1]), (vera, users[2])]:
         client.post("/auth/login", {"username": u, "password": "demo123"})
         s, body = client.get("/")
-        check(f"login {u}", "Привет" in body)
+        check(f"login {u}", s == 200 and "Выйти" in body)
 
     with open("examples/disc_survey_example.json", encoding="utf-8") as f:
         survey = json.load(f)

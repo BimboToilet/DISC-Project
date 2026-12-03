@@ -1,4 +1,5 @@
 import datetime as dt
+from .time_utils import now_local
 
 STYLES = {
     "D": {
@@ -305,7 +306,7 @@ def build_reports(ts) -> dict:
         "personal": personal,
         "team": team,
         "management": management,
-        "generated_at": dt.datetime.now().strftime("%d.%m.%Y %H:%M"),
+        "generated_at": now_local().strftime("%d.%m.%Y %H:%M"),
         "finished_reason": ts.finished_reason,
     }
     return attach_non_participants(ts, results)

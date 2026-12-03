@@ -1,4 +1,5 @@
 import datetime as dt
+from .time_utils import now_local
 
 from flask import (
     Blueprint,
@@ -101,7 +102,7 @@ def handle_action(notification_id, action):
 
         if action == "accept":
             inv.status = "accepted"
-            inv.handled_at = dt.datetime.now()
+            inv.handled_at = now_local()
             added = add_member(team.id, user.id)
             if added:
                 chat_message(
@@ -123,7 +124,7 @@ def handle_action(notification_id, action):
 
         elif action == "decline":
             inv.status = "declined"
-            inv.handled_at = dt.datetime.now()
+            inv.handled_at = now_local()
             notify(
                 team.leader_id,
                 "info",
@@ -152,7 +153,7 @@ def handle_action(notification_id, action):
 
         if action == "accept":
             jr.status = "accepted"
-            jr.handled_at = dt.datetime.now()
+            jr.handled_at = now_local()
             added = add_member(team.id, jr.user_id)
             if added:
                 applicant = db.session.get(User, jr.user_id)
@@ -175,7 +176,7 @@ def handle_action(notification_id, action):
 
         elif action == "decline":
             jr.status = "declined"
-            jr.handled_at = dt.datetime.now()
+            jr.handled_at = now_local()
             notify(
                 jr.user_id,
                 "info",

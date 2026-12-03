@@ -1,4 +1,4 @@
-from datetime import datetime
+from .time_utils import now_local
 
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -13,7 +13,7 @@ class User(db.Model):
     username = db.Column(db.String(64), unique=True, nullable=False, index=True)
     display_name = db.Column(db.String(120), nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=now_local)
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
@@ -29,7 +29,7 @@ class Team(db.Model):
     name = db.Column(db.String(120), unique=True, nullable=False)
     description = db.Column(db.Text, default="")
     leader_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=now_local)
 
     leader = db.relationship("User", foreign_keys=[leader_id])
 
@@ -42,7 +42,7 @@ class Membership(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     team_id = db.Column(db.Integer, db.ForeignKey("teams.id"), nullable=False)
     role = db.Column(db.String(16), default="member", nullable=False)
-    joined_at = db.Column(db.DateTime, default=datetime.now)
+    joined_at = db.Column(db.DateTime, default=now_local)
 
     user = db.relationship("User")
 
@@ -55,7 +55,7 @@ class JoinRequest(db.Model):
     team_id = db.Column(db.Integer, db.ForeignKey("teams.id"), nullable=False)
     message = db.Column(db.Text, default="")
     status = db.Column(db.String(16), default="pending", index=True)
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=now_local)
     handled_at = db.Column(db.DateTime)
 
     user = db.relationship("User")
@@ -69,7 +69,7 @@ class Invite(db.Model):
     inviter_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     invitee_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     status = db.Column(db.String(16), default="pending", index=True)
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=now_local)
     handled_at = db.Column(db.DateTime)
 
     invitee = db.relationship("User", foreign_keys=[invitee_id])
@@ -86,7 +86,7 @@ class Notification(db.Model):
     body = db.Column(db.Text, default="")
     payload = db.Column(db.JSON, default=dict)
     read = db.Column(db.Boolean, default=False, index=True)
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=now_local)
 
 
 class Message(db.Model):
@@ -98,7 +98,7 @@ class Message(db.Model):
     kind = db.Column(db.String(16), default="chat", nullable=False)
     body = db.Column(db.Text, nullable=False)
     meta = db.Column(db.JSON, default=dict)
-    created_at = db.Column(db.DateTime, default=datetime.now, index=True)
+    created_at = db.Column(db.DateTime, default=now_local, index=True)
 
     user = db.relationship("User")
 
@@ -111,7 +111,7 @@ class Survey(db.Model):
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, default="")
     data = db.Column(db.JSON, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=now_local)
 
 
 class TeamSurvey(db.Model):
@@ -126,7 +126,7 @@ class TeamSurvey(db.Model):
     deadline = db.Column(db.DateTime, nullable=True)
     status = db.Column(db.String(16), default="active", index=True)
     finished_reason = db.Column(db.String(16))
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=now_local)
     finished_at = db.Column(db.DateTime)
 
     def active(self) -> bool:
@@ -145,6 +145,6 @@ class SurveyResponse(db.Model):
     )
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     answers = db.Column(db.JSON, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=now_local)
 
     user = db.relationship("User")

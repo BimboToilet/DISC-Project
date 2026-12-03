@@ -1,4 +1,5 @@
 import datetime as dt
+from .time_utils import now_local
 import json
 
 from flask import (
@@ -172,7 +173,7 @@ def assign_survey(team_id, team):
     if deadline is False:
         flash("Некорректный формат дедлайна.", "error")
         return redirect(url_for("teams.team_detail", team_id=team.id))
-    if deadline is not None and deadline <= dt.datetime.now():
+    if deadline is not None and deadline <= now_local():
         flash("Дедлайн должен быть в будущем.", "error")
         return redirect(url_for("teams.team_detail", team_id=team.id))
 

@@ -9,6 +9,7 @@ services:
       - "${PORT}:8000"
     volumes:
       - server_data:/data
+      - /etc/localtime:/etc/localtime:ro
     environment:
       - PORT=${PORT}
 
