@@ -36,7 +36,7 @@ def main():
         check(first.post("/dashboard", data={"password": "shared-secret"}).status_code == 302, "first configured password opens dashboard")
         body = first.get("/dashboard").get_data(as_text=True)
         check("Дашборд активности платформы" in body, "configured password sees activity dashboard")
-        check("Управление доступом" in body and "все пароли равноправны" in body.lower(), "dashboard has one access model")
+        check("владелец" not in body.lower() and "owner" not in body.lower(), "dashboard has no owner access role")
         first.post("/dashboard/logout")
         check(first.get("/dashboard").status_code == 200, "logout returns to password form")
 

@@ -4,7 +4,7 @@ import secrets
 from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
 
 from .helpers import get_current_user
-from .mail import TOKEN_TTL, confirmation_email, is_configured, token_expired
+from .mail import TOKEN_TTL, confirmation_email, is_configured, password_reset_email, token_expired
 from .models import EmailVerificationToken, User, db
 from .time_utils import now_local
 
@@ -134,6 +134,58 @@ def resend_confirmation():
         flash("Если аккаунт с таким почтовым адресом существует и еще не подтвержден, письмо отправлено.", "success")
         return redirect(url_for("auth.login"))
     return render_template("auth/resend_confirmation.html", email=email)
+
+
+@auth_bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        email = _normalize_email(request.form.get("email"))
+        if is_configured() and EMAIL_RE.match(email):
+            user = User.query.filter_by(email=email).first()
+            if user and user.email_verified_at is not None:
+                EmailVerificationToken.query.filter_by(
+                    user_id=user.id, purpose="password_reset", used_at=None
+                ).update({"used_at": now_local()}, synchronize_session=False)
+                raw_token = _new_verification_token(user, "password_reset", user.email)
+                db.session.commit()
+                password_reset_email(user, raw_token)
+        # Do not reveal whether an account exists or whether delivery succeeded.
+        flash("Если подтвержденная учетная запись с таким почтовым адресом существует, письмо отправлено.", "success")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/forgot_password.html")
+
+
+@auth_bp.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    verification = EmailVerificationToken.query.filter_by(
+        token_hash=_token_hash(token), purpose="password_reset"
+    ).first()
+    user = db.session.get(User, verification.user_id) if verification else None
+    valid = (
+        verification is not None
+        and not token_expired(verification)
+        and user is not None
+        and user.email_verified_at is not None
+        and verification.target_email == user.email
+    )
+    if not valid:
+        flash("Ссылка восстановления недействительна или истекла.", "error")
+        return redirect(url_for("auth.login"))
+    if request.method == "POST":
+        password = request.form.get("password") or ""
+        password2 = request.form.get("password2") or ""
+        if len(password) < 6:
+            flash("Пароль должен быть не короче 6 символов.", "error")
+        elif password != password2:
+            flash("Пароли не совпадают.", "error")
+        else:
+            user.set_password(password)
+            verification.used_at = now_local()
+            db.session.commit()
+            session.clear()
+            flash("Пароль изменен. Теперь можно войти с новым паролем.", "success")
+            return redirect(url_for("auth.login"))
+    return render_template("auth/reset_password.html")
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])

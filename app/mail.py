@@ -98,6 +98,22 @@ def confirmation_email(user, token: str, target_email: str, purpose: str) -> boo
     return send_email(target_email, subject, text, html_body)
 
 
+def password_reset_email(user, token: str) -> bool:
+    link = app_url("auth.reset_password", token=token)
+    subject = "Восстановление пароля Team Compass"
+    intro = "Мы получили запрос на восстановление пароля вашей учетной записи Team Compass."
+    text = (
+        f"{intro}\n\nОткройте ссылку в течение 1 часа:\n{link}\n\n"
+        "Если вы не запрашивали восстановление, просто проигнорируйте это письмо."
+    )
+    html_body = (
+        f"<p>{html.escape(intro)}</p><p>Ссылка действительна 1 час:</p>"
+        f"<p><a href=\"{html.escape(link, quote=True)}\">Восстановить пароль</a></p>"
+        "<p>Если вы не запрашивали восстановление, просто проигнорируйте это письмо.</p>"
+    )
+    return send_email(user.email, subject, text, html_body)
+
+
 def notification_email(user, title: str, body: str, link: str | None) -> bool:
     if not user or not getattr(user, "email_notifications_enabled", False):
         return False
