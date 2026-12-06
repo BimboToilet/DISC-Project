@@ -1,5 +1,7 @@
 import datetime as dt
 from .time_utils import now_local
+from .telegram import send_notification
+from .mail import notification_email, notification_link
 from functools import wraps
 
 from flask import abort, g, redirect, request, url_for
@@ -48,14 +50,20 @@ def leader_required(view):
 
 
 def notify(user_id, type_, title, body="", payload=None):
+    payload = payload or {}
     n = Notification(
         user_id=user_id,
         type=type_,
         title=title,
         body=body,
-        payload=payload or {},
+        payload=payload,
     )
     db.session.add(n)
+
+    user = db.session.get(User, user_id)
+    send_notification(user, type_, title, body, payload)
+    notification_email(user, title, body, notification_link(type_, payload))
+
     return n
 
 

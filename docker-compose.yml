@@ -12,6 +12,13 @@ services:
       - /etc/localtime:/etc/localtime:ro
     environment:
       - PORT=${PORT}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_API_URL=${TELEGRAM_API_URL}
+      - TELEGRAM_TIMEOUT=${TELEGRAM_TIMEOUT}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL}
+      - MAIL_GATEWAY_URL=${MAIL_GATEWAY_URL}
+      - MAIL_GATEWAY_TOKEN=${MAIL_GATEWAY_TOKEN}
+      - MAIL_GATEWAY_TIMEOUT=${MAIL_GATEWAY_TIMEOUT}
 
 volumes:
   server_data:

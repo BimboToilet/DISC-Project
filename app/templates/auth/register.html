@@ -17,6 +17,11 @@
         <div class="hint">Длина больше 3: кириллица, латиница, цифры, _, .</div>
       </div>
       <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ email or '' }}" required>
+        <div class="hint">На этот адрес будет отправлена ссылка подтверждения.</div>
+      </div>
+      <div class="form-group">
         <label for="password">Пароль</label>
         <input type="password" id="password" name="password" required>
       </div>

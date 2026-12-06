@@ -25,6 +25,7 @@
     </nav>
     <div class="nav-user">
       <span class="nav-username" title="{{ user.username }}">{{ user.display_name }}</span>
+      <a href="{{ url_for('auth.notification_settings') }}" class="btn btn-ghost btn-sm">Настройки</a>
       <form action="{{ url_for('auth.logout') }}" method="post">
         <button type="submit" class="btn btn-ghost btn-sm">Выйти</button>
       </form>

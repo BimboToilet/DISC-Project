@@ -19,6 +19,15 @@ def create_app() -> Flask:
     )
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+    app.config["TELEGRAM_BOT_TOKEN"] = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    app.config["TELEGRAM_API_URL"] = os.environ.get(
+        "TELEGRAM_API_URL", "https://api.telegram.org"
+    ).strip()
+    app.config["TELEGRAM_TIMEOUT"] = float(os.environ.get("TELEGRAM_TIMEOUT", "5"))
+    app.config["PUBLIC_BASE_URL"] = os.environ.get("PUBLIC_BASE_URL", "").strip()
+    app.config["MAIL_GATEWAY_URL"] = os.environ.get("MAIL_GATEWAY_URL", "").strip()
+    app.config["MAIL_GATEWAY_TOKEN"] = os.environ.get("MAIL_GATEWAY_TOKEN", "").strip()
+    app.config["MAIL_GATEWAY_TIMEOUT"] = float(os.environ.get("MAIL_GATEWAY_TIMEOUT", "10"))
 
     key_path = os.path.join(data_dir, "secret_key")
     if os.path.exists(key_path):

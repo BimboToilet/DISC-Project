@@ -61,15 +61,23 @@ def main():
     except urllib.error.HTTPError as e:
         check("redirect to login", e.code == 302 and "login" in e.headers.get("Location", ""))
 
-    users = [("anna", "Анна Соколова"), ("boris", "Борис Петров"), ("vera", "Вера Кузнецова")]
-    for u, dn in users:
+    users = [("anna", "Анна Соколова", "anna-smoke@example.local"), ("boris", "Борис Петров", "boris-smoke@example.local"), ("vera", "Вера Кузнецова", "vera-smoke@example.local")]
+    for u, dn, email in users:
         rc = Client()
-        s, body = rc.post("/auth/register", {"username": u, "display_name": dn, "password": "demo123", "password2": "demo123"})
-        ok = "Регистрация успешна" in body
+        s, body = rc.post("/auth/register", {"username": u, "display_name": dn, "email": email, "password": "demo123", "password2": "demo123"})
+        ok = "Письмо отправлено" in body or "Регистрация успешна" in body
         check(f"register {u}", ok)
 
+    import sqlite3 as _registration_sqlite3
+    from datetime import datetime, timezone
+    db_path = os.path.join(os.environ.get("DATA_DIR", os.path.join(os.path.dirname(__file__), "..", "data")), "data.db")
+    con = _registration_sqlite3.connect(db_path)
+    con.execute("update users set email_verified_at = ?", (datetime.now(timezone.utc).isoformat(),))
+    con.commit()
+    con.close()
+
     anna = Client(); boris = Client(); vera = Client()
-    for client, (u, _) in [(anna, users[0]), (boris, users[1]), (vera, users[2])]:
+    for client, (u, _, _) in [(anna, users[0]), (boris, users[1]), (vera, users[2])]:
         client.post("/auth/login", {"username": u, "password": "demo123"})
         s, body = client.get("/")
         check(f"login {u}", s == 200 and "Выйти" in body)

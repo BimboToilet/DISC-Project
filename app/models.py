@@ -12,7 +12,13 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(64), unique=True, nullable=False, index=True)
     display_name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(320), unique=True, nullable=False, index=True)
+    email_verified_at = db.Column(db.DateTime, nullable=True)
+    pending_email = db.Column(db.String(320), nullable=True, unique=True)
+    email_notifications_enabled = db.Column(db.Boolean, default=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    telegram_chat_id = db.Column(db.String(64), nullable=True, index=True)
+    telegram_notifications_enabled = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=now_local)
 
     def set_password(self, password: str) -> None:
@@ -20,6 +26,21 @@ class User(db.Model):
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
+
+
+class EmailVerificationToken(db.Model):
+    __tablename__ = "email_verification_tokens"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    purpose = db.Column(db.String(32), nullable=False)
+    target_email = db.Column(db.String(320), nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=now_local, nullable=False)
+
+    user = db.relationship("User")
 
 
 class Team(db.Model):

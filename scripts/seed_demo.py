@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app import create_app  # noqa: E402
 from app.models import Membership, Survey, Team, User, db  # noqa: E402
+from app.time_utils import now_local  # noqa: E402
 
 app = create_app()
 DATA_DIR = os.environ.get("DATA_DIR", os.path.join(os.path.dirname(__file__), "..", "data"))
@@ -13,16 +14,17 @@ DATA_DIR = os.environ.get("DATA_DIR", os.path.join(os.path.dirname(__file__), ".
 def main():
     with app.app_context():
         demo_users = [
-            ("anna", "Анна Соколова"),
-            ("boris", "Борис Петров"),
-            ("vera", "Вера Кузнецова"),
+            ("anna", "Анна Соколова", "anna@example.local"),
+            ("boris", "Борис Петров", "boris@example.local"),
+            ("vera", "Вера Кузнецова", "vera@example.local"),
         ]
         users = {}
-        for username, display_name in demo_users:
+        for username, display_name, email in demo_users:
             u = User.query.filter_by(username=username).first()
             if not u:
-                u = User(username=username, display_name=display_name)
+                u = User(username=username, display_name=display_name, email=email)
                 u.set_password("demo123")
+                u.email_verified_at = now_local()
                 db.session.add(u)
             users[username] = u
         db.session.flush()
