@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Дашборд</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="container main auth-shell"><div class="auth-card card">
+  <div class="brand auth-brand"><span class="brand-mark">◆</span> Team Compass</div>
+  <div class="page-title">Дашборд активности</div><p class="subtitle">Введите пароль доступа к статистике платформы.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flashes">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+  <form method="post"><div class="form-group"><label for="password">Пароль доступа</label><input id="password" name="password" type="password" required autofocus></div><button class="btn btn-primary" type="submit">Открыть дашборд</button></form>
+  <p class="small muted mt-8"><a class="muted-link" href="{{ url_for('auth.login') }}">Вернуться к обычному входу</a></p>
+</div></main></body></html>

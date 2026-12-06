@@ -28,6 +28,7 @@ def create_app() -> Flask:
     app.config["MAIL_GATEWAY_URL"] = os.environ.get("MAIL_GATEWAY_URL", "").strip()
     app.config["MAIL_GATEWAY_TOKEN"] = os.environ.get("MAIL_GATEWAY_TOKEN", "").strip()
     app.config["MAIL_GATEWAY_TIMEOUT"] = float(os.environ.get("MAIL_GATEWAY_TIMEOUT", "10"))
+    app.config["PLATFORM_DASHBOARD_PASSWORDS"] = os.environ.get("PLATFORM_DASHBOARD_PASSWORDS", "")
 
     key_path = os.path.join(data_dir, "secret_key")
     if os.path.exists(key_path):
@@ -47,11 +48,13 @@ def create_app() -> Flask:
     from .notifications import notifications_bp
     from .surveys import surveys_bp
     from .teams import teams_bp
+    from .platform import platform_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(teams_bp)
     app.register_blueprint(surveys_bp)
     app.register_blueprint(notifications_bp)
+    app.register_blueprint(platform_bp)
 
     @app.before_request
     def _auto_close_surveys():
@@ -62,7 +65,10 @@ def create_app() -> Flask:
         from .helpers import get_current_user, unread_count
 
         user = get_current_user()
-        return {"user": user, "unread": unread_count(user.id) if user else 0}
+        return {
+            "user": user,
+            "unread": unread_count(user.id) if user else 0,
+        }
 
     @app.errorhandler(404)
     def _not_found(e):
