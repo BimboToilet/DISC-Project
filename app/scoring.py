@@ -129,6 +129,19 @@ def compute_user_scores(survey_snapshot: dict, answers: dict) -> dict:
     """Считает баллы пользователя по ответам answers: {question_id: option_index}."""
     scales = survey_snapshot.get("scales", {})
     raw = {letter: 0.0 for letter in scales}
+
+    scale_max = {letter: 0.0 for letter in scales}
+    for q in survey_snapshot.get("questions", []):
+        options = q.get("options") or []
+        for letter in scales:
+            values = []
+            for option in options:
+                try:
+                    values.append(float((option.get("scores") or {}).get(letter, 0)))
+                except (TypeError, ValueError, AttributeError):
+                    continue
+            if values:
+                scale_max[letter] += max(0.0, max(values))
     answered = 0
     for q in survey_snapshot.get("questions", []):
         qid = str(q.get("id"))
@@ -143,21 +156,27 @@ def compute_user_scores(survey_snapshot: dict, answers: dict) -> dict:
         for letter, pts in (opt.get("scores") or {}).items():
             raw[str(letter)] = raw.get(str(letter), 0.0) + float(pts)
 
-    total = sum(raw.values())
-    if total > 0:
-        percent = {k: round(v / total * 100, 1) for k, v in raw.items()}
-    else:
-        percent = {k: 0.0 for k in raw}
+    percent = {
+        k: round(raw[k] / scale_max[k] * 100, 1) if scale_max[k] > 0 else 0.0
+        for k in raw
+    }
 
-    ranked = sorted(raw, key=lambda k: raw[k], reverse=True)
-    dominant = ranked[0] if total > 0 and raw[ranked[0]] > 0 else None
-    secondary = ranked[1] if dominant and len(ranked) > 1 and raw[ranked[1]] > 0 else None
+    positive = {k: v for k, v in raw.items() if v > 0}
+    top = max(positive.values(), default=0.0)
+    leaders = [k for k, value in positive.items() if value == top]
+
+    dominant = leaders[0] if len(leaders) == 1 else None
+    secondary = None
+    if dominant:
+        ranked = sorted((k for k in positive if k != dominant), key=lambda k: raw[k], reverse=True)
+        secondary = ranked[0] if ranked else None
 
     return {
         "raw": {k: round(v, 2) for k, v in raw.items()},
         "percent": percent,
         "dominant": dominant,
         "secondary": secondary,
+        "even_profile": bool(positive) and len(leaders) == len(positive),
         "answered": answered,
         "total_questions": len(survey_snapshot.get("questions", [])),
     }
@@ -202,13 +221,18 @@ def build_reports(ts) -> dict:
             "submitted_at": p["submitted_at"],
         }
 
-    n = len(participants)
+    aggregate_participants = [
+        p
+        for p in participants
+        if p["scores"]["answered"] and any(p["scores"]["raw"].values())
+    ]
+    n = len(aggregate_participants)
     letters = list(scales.keys())
 
     avg_percent = {L: 0.0 for L in letters}
     avg_raw = {L: 0.0 for L in letters}
     if n:
-        for p in participants:
+        for p in aggregate_participants:
             for L in letters:
                 avg_percent[L] += p["scores"]["percent"].get(L, 0)
                 avg_raw[L] += p["scores"]["raw"].get(L, 0)
@@ -221,7 +245,9 @@ def build_reports(ts) -> dict:
         if d in dominant_distribution:
             dominant_distribution[d] += 1
 
-    team_dominant = max(avg_percent, key=avg_percent.get) if n and any(avg_percent.values()) else None
+    top_avg = max(avg_percent.values(), default=0.0)
+    top_avg_letters = [L for L, value in avg_percent.items() if value == top_avg and value > 0]
+    team_dominant = top_avg_letters[0] if len(top_avg_letters) == 1 else None
 
     team = {
         "participants_count": n,
@@ -267,7 +293,7 @@ def build_reports(ts) -> dict:
             )
         spread = {}
         for L in letters:
-            vals = [p["scores"]["percent"].get(L, 0) for p in participants]
+            vals = [p["scores"]["percent"].get(L, 0) for p in aggregate_participants]
             if vals:
                 spread[L] = round(max(vals) - min(vals), 1)
         wide = [L for L, v in spread.items() if v >= 40]

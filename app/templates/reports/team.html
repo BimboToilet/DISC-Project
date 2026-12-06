@@ -27,9 +27,12 @@
           <strong>{{ team_report.team_dominant_style.name }} ({{ team_report.team_dominant }})</strong> —
           {{ team_report.team_dominant_style.description }}
         </p>
+      {% elif team_report.participants_count %}
+        <hr class="divider">
+        <p class="small muted">Командный профиль равномерный, ведущий стиль не выделен.</p>
       {% endif %}
     {% else %}
-      <div class="empty-state">Ни один участник не прошел опрос — данных нет.</div>
+      <div class="empty-state">Недостаточно данных для командного профиля.</div>
     {% endif %}
   </div>
 

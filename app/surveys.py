@@ -35,7 +35,7 @@ from .models import (
     SurveyResponse,
     User,
 )
-from .scoring import STYLES, build_reports, compute_user_scores, validate_survey_data
+from .scoring import STYLES, _style_info, build_reports, compute_user_scores, validate_survey_data
 
 surveys_bp = Blueprint("surveys", __name__)
 
@@ -314,7 +314,7 @@ def submit_survey(ts_id):
     return redirect(url_for("teams.team_detail", team_id=team.id))
 
 
-def _load_finished(ts_id):
+def _load_member_survey(ts_id):
     user = get_current_user()
     ts = db.session.get(TeamSurvey, ts_id)
     if ts is None:
@@ -322,6 +322,11 @@ def _load_finished(ts_id):
     team = db.session.get(Team, ts.team_id)
     if team is None or not is_member(user.id, team.id):
         abort(403)
+    return user, ts, team
+
+
+def _load_finished(ts_id):
+    user, ts, team = _load_member_survey(ts_id)
     if ts.status != "finished" or not ts.results:
         abort(404)
     return user, ts, team
@@ -330,9 +335,27 @@ def _load_finished(ts_id):
 @surveys_bp.route("/reports/<int:ts_id>/personal")
 @login_required
 def report_personal(ts_id):
-    user, ts, team = _load_finished(ts_id)
-    results = ts.results
+    user, ts, team = _load_member_survey(ts_id)
+    results = ts.results or {}
     personal = (results.get("personal") or {}).get(str(user.id))
+    if personal is None and ts.status == "active":
+        response = SurveyResponse.query.filter_by(
+            team_survey_id=ts.id, user_id=user.id
+        ).first()
+        if response is not None:
+            scores = compute_user_scores(ts.survey_snapshot or {}, response.answers or {})
+            personal = {
+                "display_name": user.display_name,
+                "scores": scores,
+                "style": _style_info(scores["dominant"]),
+                "secondary_style": _style_info(scores["secondary"]),
+                "submitted_at": response.created_at.strftime("%d.%m.%Y %H:%M")
+                if response.created_at else "",
+            }
+            results = {
+                "generated_at": now_local().strftime("%d.%m.%Y %H:%M"),
+                "personal": {str(user.id): personal},
+            }
     if personal is None:
         flash("Ваш персональный отчет недоступен (вы не проходили этот опрос).", "error")
         return redirect(url_for("teams.team_detail", team_id=team.id))
@@ -353,11 +376,18 @@ def report_personal(ts_id):
 @login_required
 def report_team(ts_id):
     user, ts, team = _load_finished(ts_id)
+    team_report = ts.results.get("team") or {}
+    if team.leader_id != user.id:
+        team_report = dict(team_report)
+        team_report["members"] = [
+            dict(member, display_name="Участник")
+            for member in team_report.get("members", [])
+        ]
     return render_template(
         "reports/team.html",
         ts=ts,
         team=team,
-        team_report=ts.results.get("team") or {},
+        team_report=team_report,
         snapshot=ts.survey_snapshot or {},
         styles=STYLES,
         user=user,

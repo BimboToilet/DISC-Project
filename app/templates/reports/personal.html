@@ -13,6 +13,17 @@
 <div class="grid-2">
   <div>
     {{ style_card(personal.style) }}
+    {% if personal.scores.even_profile %}
+    <div class="card" style="margin-bottom:12px;">
+      <strong>Равномерный профиль</strong>
+      <p class="muted small">Шкалы набрали одинаковые баллы, поэтому ведущий стиль не выделен.</p>
+    </div>
+    {% elif not personal.style %}
+    <div class="card" style="margin-bottom:12px;">
+      <strong>Недостаточно данных</strong>
+      <p class="muted small">По выбранным ответам не набрано баллов ни по одной шкале.</p>
+    </div>
+    {% endif %}
     {% if personal.secondary_style %}
     <div class="card" style="margin-bottom:12px;">
       <div class="card-title" style="display:flex;align-items:center;gap:10px;">
@@ -50,7 +61,9 @@
         </tbody>
       </table>
     </div>
-    <a class="btn btn-secondary mt-8" href="{{ url_for('surveys.report_team', ts_id=ts.id) }}">Командный отчет →</a>
+    {% if ts.status == 'finished' %}
+      <a class="btn btn-secondary mt-8" href="{{ url_for('surveys.report_team', ts_id=ts.id) }}">Командный отчет →</a>
+    {% endif %}
   </div>
 </div>
 {% endblock %}
