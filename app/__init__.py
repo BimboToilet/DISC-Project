@@ -1,3 +1,4 @@
+import fcntl
 import os
 import secrets
 
@@ -42,7 +43,11 @@ def create_app() -> Flask:
 
     db.init_app(app)
     with app.app_context():
-        db.create_all()
+        lock_path = os.path.join(data_dir, ".db_init.lock")
+        with open(lock_path, "w", encoding="utf-8") as lock_file:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+            db.create_all()
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
     from .auth import auth_bp
     from .notifications import notifications_bp

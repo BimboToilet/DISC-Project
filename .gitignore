@@ -4,3 +4,4 @@ __pycache__/
 .env
 .qa/
 instance/
+mock_mailbox.json
